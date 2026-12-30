@@ -1,13 +1,11 @@
 --==================================================
 -- NIEL HUB | NORTHWINDUI EDITION
--- Version 3.6 (Dashboard Player + Game Info)
+-- Version 3.5
 --==================================================
 
 local HttpService = game:GetService("HttpService")
 local CoreGui = game:GetService("CoreGui")
 local TweenService = game:GetService("TweenService")
-local Players = game:GetService("Players")
-local player = Players.LocalPlayer
 
 local REPO = "https://raw.githubusercontent.com/solmar26po/NorthwindUI/main/"
 local DATABASE_URL = "https://raw.githubusercontent.com/anomaliyyyy/niel-hub/main/scripts.json"
@@ -308,169 +306,6 @@ local Dashboard = Window:AddTab({
     Icon = "home"
 })
 
---==================================================
--- PLAYER & GAME INFO PANEL (Northwind style)
---==================================================
-
-local infoPanel = Instance.new("Frame")
-infoPanel.Name = "NIEL_PlayerGameInfo"
-infoPanel.Size = UDim2.fromOffset(650, 150)
-infoPanel.Position = UDim2.new(0.5, -325, 0, 48)
-infoPanel.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
-infoPanel.BackgroundTransparency = 0.08
-infoPanel.BorderSizePixel = 0
-infoPanel.ZIndex = 5
-infoPanel.Parent = Window.Gui
-
-local panelCorner = Instance.new("UICorner")
-panelCorner.CornerRadius = UDim.new(0, 14)
-panelCorner.Parent = infoPanel
-
-local panelStroke = Instance.new("UIStroke")
-panelStroke.Color = Color3.fromRGB(124, 138, 255)
-panelStroke.Thickness = 1
-panelStroke.Transparency = 0.4
-panelStroke.Parent = infoPanel
-
--- Player card
-local playerCard = Instance.new("Frame")
-playerCard.Size = UDim2.new(0.48, 0, 1, 0)
-playerCard.Position = UDim2.new(0, 0, 0, 0)
-playerCard.BackgroundTransparency = 1
-playerCard.Parent = infoPanel
-
-local avatarImage = Instance.new("ImageLabel")
-avatarImage.Name = "Avatar"
-avatarImage.Size = UDim2.fromOffset(100, 100)
-avatarImage.Position = UDim2.fromOffset(16, 25)
-avatarImage.BackgroundColor3 = Color3.fromRGB(30, 35, 45)
-avatarImage.BorderSizePixel = 0
-avatarImage.Image = ""
-avatarImage.Parent = playerCard
-
-local avatarCorner = Instance.new("UICorner")
-avatarCorner.CornerRadius = UDim.new(0, 12)
-avatarCorner.Parent = avatarImage
-
-local avatarStroke = Instance.new("UIStroke")
-avatarStroke.Color = Color3.fromRGB(124, 138, 255)
-avatarStroke.Thickness = 1
-avatarStroke.Transparency = 0.5
-avatarStroke.Parent = avatarImage
-
-local usernameLabel = Instance.new("TextLabel")
-usernameLabel.Size = UDim2.new(1, -140, 0, 22)
-usernameLabel.Position = UDim2.fromOffset(130, 22)
-usernameLabel.BackgroundTransparency = 1
-usernameLabel.Text = "@" .. tostring(player.Name)
-usernameLabel.TextColor3 = Color3.fromRGB(248, 249, 255)
-usernameLabel.Font = Enum.Font.GothamBold
-usernameLabel.TextSize = 15
-usernameLabel.TextXAlignment = Enum.TextXAlignment.Left
-usernameLabel.Parent = playerCard
-
-local displayLabel = Instance.new("TextLabel")
-displayLabel.Size = UDim2.new(1, -140, 0, 18)
-displayLabel.Position = UDim2.fromOffset(130, 46)
-displayLabel.BackgroundTransparency = 1
-displayLabel.Text = tostring(player.DisplayName)
-displayLabel.TextColor3 = Color3.fromRGB(180, 190, 210)
-displayLabel.Font = Enum.Font.Gotham
-displayLabel.TextSize = 12
-displayLabel.TextXAlignment = Enum.TextXAlignment.Left
-displayLabel.Parent = playerCard
-
-local userIdLabel = Instance.new("TextLabel")
-userIdLabel.Size = UDim2.new(1, -140, 0, 18)
-userIdLabel.Position = UDim2.fromOffset(130, 66)
-userIdLabel.BackgroundTransparency = 1
-userIdLabel.Text = "User ID: " .. tostring(player.UserId)
-userIdLabel.TextColor3 = Color3.fromRGB(160, 174, 192)
-userIdLabel.Font = Enum.Font.Gotham
-userIdLabel.TextSize = 11
-userIdLabel.TextXAlignment = Enum.TextXAlignment.Left
-userIdLabel.Parent = playerCard
-
--- Game card
-local gameCard = Instance.new("Frame")
-gameCard.Size = UDim2.new(0.52, -10, 1, 0)
-gameCard.Position = UDim2.new(0.48, 10, 0, 0)
-gameCard.BackgroundTransparency = 1
-gameCard.Parent = infoPanel
-
-local gameNameLabel = Instance.new("TextLabel")
-gameNameLabel.Size = UDim2.new(1, -20, 0, 20)
-gameNameLabel.Position = UDim2.fromOffset(10, 18)
-gameNameLabel.BackgroundTransparency = 1
-gameNameLabel.Text = "Game: " .. tostring(game.Name)
-gameNameLabel.TextColor3 = Color3.fromRGB(248, 249, 255)
-gameNameLabel.Font = Enum.Font.GothamBold
-gameNameLabel.TextSize = 12
-gameNameLabel.TextXAlignment = Enum.TextXAlignment.Left
-gameNameLabel.Parent = gameCard
-
-local placeIdLabel = Instance.new("TextLabel")
-placeIdLabel.Size = UDim2.new(1, -20, 0, 18)
-placeIdLabel.Position = UDim2.fromOffset(10, 40)
-placeIdLabel.BackgroundTransparency = 1
-placeIdLabel.Text = "Place ID: " .. tostring(game.PlaceId)
-placeIdLabel.TextColor3 = Color3.fromRGB(180, 190, 210)
-placeIdLabel.Font = Enum.Font.Gotham
-placeIdLabel.TextSize = 11
-placeIdLabel.TextXAlignment = Enum.TextXAlignment.Left
-placeIdLabel.Parent = gameCard
-
-local jobIdLabel = Instance.new("TextLabel")
-jobIdLabel.Size = UDim2.new(1, -20, 0, 18)
-jobIdLabel.Position = UDim2.fromOffset(10, 60)
-jobIdLabel.BackgroundTransparency = 1
-jobIdLabel.Text = "Job ID: " .. (game.JobId ~= "" and game.JobId or "N/A")
-jobIdLabel.TextColor3 = Color3.fromRGB(160, 174, 192)
-jobIdLabel.Font = Enum.Font.Gotham
-jobIdLabel.TextSize = 11
-jobIdLabel.TextXAlignment = Enum.TextXAlignment.Left
-jobIdLabel.Parent = gameCard
-
-local playersCountLabel = Instance.new("TextLabel")
-playersCountLabel.Size = UDim2.new(1, -20, 0, 18)
-playersCountLabel.Position = UDim2.fromOffset(10, 82)
-playersCountLabel.BackgroundTransparency = 1
-playersCountLabel.Text = "Players: " .. tostring(#Players:GetPlayers())
-playersCountLabel.TextColor3 = Color3.fromRGB(160, 174, 192)
-playersCountLabel.Font = Enum.Font.Gotham
-playersCountLabel.TextSize = 11
-playersCountLabel.TextXAlignment = Enum.TextXAlignment.Left
-playersCountLabel.Parent = gameCard
-
--- Ambil avatar hanya sekali
-task.spawn(function()
-    local ok, thumbnail = pcall(function()
-        local thumb, isReady = Players:GetUserThumbnailAsync(
-            player.UserId,
-            Enum.ThumbnailType.HeadShot,
-            Enum.ThumbnailSize.Size150x150
-        )
-        return thumb
-    end)
-    if ok and type(thumbnail) == "string" and thumbnail ~= "" then
-        avatarImage.Image = thumbnail
-    else
-        avatarImage.Image = "rbxassetid://0"
-    end
-end)
-
--- Live update jumlah pemain
-local function refreshPlayersCount()
-    playersCountLabel.Text = "Players: " .. tostring(#Players:GetPlayers())
-end
-
-Players.PlayerAdded:Connect(refreshPlayersCount)
-Players.PlayerRemoving:Connect(refreshPlayersCount)
-
---==================================================
--- DASHBOARD WELCOME + OVERVIEW
---==================================================
-
 local Welcome = Dashboard:AddSection({
     Name = "Welcome",
     Description = "NIEL Northwind Edition",
@@ -481,8 +316,8 @@ Welcome:AddButton("NIEL HUB", function()
     print("[NIEL] Welcome")
 end)
 
-Welcome:AddButton("Version 3.6", function()
-    print("[NIEL] Dashboard Player + Game Info")
+Welcome:AddButton("Version 3.5", function()
+    print("[NIEL] Full Patch 1-6")
 end)
 
 local Overview = Dashboard:AddSection({
@@ -639,7 +474,6 @@ if database then
                 scriptInfo.name or scriptInfo.id or "Unnamed Slot"
             )
 
-            -- Nama tombol tanpa suffix status
             section:AddButton(
                 slotName,
                 function()
