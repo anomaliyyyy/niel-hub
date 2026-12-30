@@ -2,6 +2,14 @@
 {
   "name": "NIEL",
   "version": "1.0.0",
-  "scripts": []
+  "scripts": [
+    {
+      "id": "auto_gold_farm",
+      "name": "danau",
+      "version": "1.0.0",
+      "placeIds": [],
+      "enabled": true,
+      "source": "https://pastebin.com/raw/KFbbR9bN"
+    }
+  ]
 }
-
