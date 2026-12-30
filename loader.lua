@@ -4,8 +4,10 @@
 --==================================================
 
 local HttpService = game:GetService("HttpService")
+
 local REPO = "https://raw.githubusercontent.com/solmar26po/NorthwindUI/main/"
 local DATABASE_URL = "https://raw.githubusercontent.com/anomaliyyyy/niel-hub/main/scripts.json"
+
 local CONFIG_FOLDER = "NIEL"
 local CONFIG_FILE = CONFIG_FOLDER .. "/gui_config.json"
 local DEFAULT_SCALE = 0.70
@@ -18,21 +20,31 @@ local function LoadScale()
     local ok, result = pcall(function()
         if isfile and isfile(CONFIG_FILE) then
             local data = HttpService:JSONDecode(readfile(CONFIG_FILE))
-            return math.clamp(tonumber(data.Scale) or DEFAULT_SCALE, 0.55, 1.10)
+            return math.clamp(
+                tonumber(data.Scale) or DEFAULT_SCALE,
+                0.55,
+                1.10
+            )
         end
         return DEFAULT_SCALE
     end)
+
     return ok and result or DEFAULT_SCALE
 end
 
 local function SaveScale(value)
     local ok, err = pcall(function()
         assert(writefile, "writefile tidak tersedia")
-        if makefolder and not (isfolder and isfolder(CONFIG_FOLDER)) then
+
+        if makefolder then
             pcall(makefolder, CONFIG_FOLDER)
         end
-        writefile(CONFIG_FILE, HttpService:JSONEncode({Scale = value}))
+
+        writefile(CONFIG_FILE, HttpService:JSONEncode({
+            Scale = value
+        }))
     end)
+
     if ok then
         print("[NIEL] Config berhasil disimpan")
     else
@@ -49,14 +61,18 @@ local function LoadDatabase()
         local response = game:HttpGet(DATABASE_URL)
         return HttpService:JSONDecode(response)
     end)
+
     if not ok then
         warn("[NIEL] Database gagal dimuat:", result)
         return nil
     end
-    if type(result) ~= "table" or type(result.categories) ~= "table" then
+
+    if type(result) ~= "table"
+        or type(result.categories) ~= "table" then
         warn("[NIEL] Format database tidak valid")
         return nil
     end
+
     return result
 end
 
@@ -64,34 +80,57 @@ end
 -- NORTHWIND UI
 --==================================================
 
-local Library = loadstring(game:HttpGet(REPO .. "Library.lua"))()
+local Library = loadstring(
+    game:HttpGet(REPO .. "Library.lua")
+)()
 
 local Window = Library:CreateWindow({
     Title = "NIEL HUB",
     Subtitle = "Northwind Edition",
+
     ToggleKey = Enum.KeyCode.RightShift,
     Settings = true,
+
     Transparency = 0.06,
     CornerRadius = 18,
     PanelsFollowMenuVisibility = false,
+
     Size = UDim2.fromOffset(700, 480),
     FontPreset = "Gotham",
-    Motion = {Enabled = true, Speed = 1},
+
+    Motion = {
+        Enabled = true,
+        Speed = 1
+    },
+
     BrandGradient = {
-        Enabled = true, Animated = true,
+        Enabled = true,
+        Animated = true,
         Start = Color3.fromRGB(248, 249, 255),
         Finish = Color3.fromRGB(124, 138, 255),
-        Speed = 0.45, ApplyToFPS = true
+        Speed = 0.45,
+        ApplyToFPS = true
     },
+
     BackgroundAnimation = {
-        Enabled = true, Preset = "Stars", Speed = 0.7,
-        Density = 0.5, Color = Color3.fromRGB(154, 165, 255)
+        Enabled = true,
+        Preset = "Stars",
+        Speed = 0.7,
+        Density = 0.5,
+        Color = Color3.fromRGB(154, 165, 255)
     },
+
     ScreenAnimation = {
-        Enabled = true, Preset = "Snow", Speed = 0.85,
-        Density = 0.6, Color = Color3.fromRGB(242, 246, 255)
+        Enabled = true,
+        Preset = "Snow",
+        Speed = 0.85,
+        Density = 0.6,
+        Color = Color3.fromRGB(242, 246, 255)
     },
-    LogoStyle = "Monogram", LogoText = "N", LogoSize = 38
+
+    LogoStyle = "Monogram",
+    LogoText = "N",
+    LogoSize = 38
 })
 
 --==================================================
@@ -149,9 +188,11 @@ local ScaleSection = SettingsTab:AddSection({
 
 ScaleSection:AddSlider("NIELScale", {
     Text = "GUI Scale",
-    Min = 0.55, Max = 1.10,
+    Min = 0.55,
+    Max = 1.10,
     Default = currentScale,
     Suffix = "x",
+
     Callback = function(value)
         currentScale = value
         Window.Scale.Scale = value
@@ -231,7 +272,9 @@ local totalSlots = 0
 local enabledSlots = 0
 
 if database then
+
     for _, category in ipairs(database.categories) do
+
         local tab = Window:AddTab({
             Name = category.name,
             Description = "NIEL Script Catalog",
@@ -247,21 +290,29 @@ if database then
         local scripts = category.scripts or {}
 
         for _, scriptInfo in ipairs(scripts) do
+
             totalSlots = totalSlots + 1
+
             local enabled = scriptInfo.enabled == true
-            if enabled then enabledSlots = enabledSlots + 1 end
+            if enabled then
+                enabledSlots = enabledSlots + 1
+            end
 
             local status = enabled and "ENABLED" or "DISABLED"
-            local slotName = tostring(scriptInfo.name or scriptInfo.id or "Unnamed Slot")
+            local slotName = tostring(
+                scriptInfo.name or scriptInfo.id or "Unnamed Slot"
+            )
 
             section:AddButton(
                 slotName .. " [" .. status .. "]",
                 function()
+
                     print("========== NIEL ==========")
                     print("Category:", category.name)
                     print("ID:", scriptInfo.id)
                     print("Name:", slotName)
                     print("Enabled:", enabled)
+                    print("Place IDs:", #(scriptInfo.placeIds or {}))
                     print("==========================")
 
                     if not enabled then
@@ -269,13 +320,14 @@ if database then
                         return
                     end
 
-                    if type(scriptInfo.source) ~= "string" or scriptInfo.source == "" then
+                    if type(scriptInfo.source) ~= "string"
+                        or scriptInfo.source == "" then
                         warn("[NIEL] Source masih kosong")
                         return
                     end
 
-                    -- Cek placeIds
-                    if type(scriptInfo.placeIds) == "table" and #scriptInfo.placeIds > 0 then
+                    if type(scriptInfo.placeIds) == "table"
+                        and #scriptInfo.placeIds > 0 then
                         local allowed = false
                         for _, pid in ipairs(scriptInfo.placeIds) do
                             if game.PlaceId == pid then
@@ -289,7 +341,6 @@ if database then
                         end
                     end
 
-                    -- EKSEKUSI SCRIPT
                     local ok, err = pcall(function()
                         local src = game:HttpGet(scriptInfo.source)
                         if type(src) ~= "string" or #src < 10 then
@@ -323,10 +374,13 @@ if database then
     Overview:AddButton("Database Version: " .. tostring(database.version), function()
         print("[NIEL] Database:", database.version)
     end)
+
 else
+
     Overview:AddButton("Database Offline", function()
         warn("[NIEL] Check database URL or connection")
     end)
+
 end
 
 --==================================================
@@ -334,7 +388,7 @@ end
 --==================================================
 
 print("================================")
-print(" NIEL HUB NORTHWINDUI - CATALOG + EXECUTE")
+print(" NIEL HUB NORTHWINDUI")
 print("================================")
 print("Database:", database and "Connected" or "Offline")
 print("Categories:", database and #database.categories or 0)
