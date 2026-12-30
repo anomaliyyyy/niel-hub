@@ -1,6 +1,6 @@
 --==================================================
 -- NIEL HUB | NORTHWINDUI EDITION
--- Version 3.4 (Update 2-6: Auto Destroy + Loading UI)
+-- Version 3.5
 --==================================================
 
 local HttpService = game:GetService("HttpService")
@@ -183,7 +183,6 @@ local function CreateLoadingUI(titleText)
 
     currentLoadingUI = gui
 
-    -- Animasi masuk
     TweenService:Create(frame, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
         BackgroundTransparency = 0
     }):Play()
@@ -317,8 +316,8 @@ Welcome:AddButton("NIEL HUB", function()
     print("[NIEL] Welcome")
 end)
 
-Welcome:AddButton("Version 3.4", function()
-    print("[NIEL] Update 2-6 Patch")
+Welcome:AddButton("Version 3.5", function()
+    print("[NIEL] Full Patch 1-6")
 end)
 
 local Overview = Dashboard:AddSection({
@@ -471,13 +470,13 @@ if database then
                 enabledSlots = enabledSlots + 1
             end
 
-            local status = enabled and "ENABLED" or "DISABLED"
             local slotName = tostring(
                 scriptInfo.name or scriptInfo.id or "Unnamed Slot"
             )
 
+            -- Nama tombol tanpa suffix status
             section:AddButton(
-                slotName .. " [" .. status .. "]",
+                slotName,
                 function()
 
                     print("========== NIEL ==========")
