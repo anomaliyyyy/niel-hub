@@ -7,7 +7,7 @@
       "id": "map",
       "name": "MAP biasa",
       "scripts": [
-        {"id":"danau","name":"Slot 1","placeIds":[],"enabled":true,"source":"https://pastebin.com/raw/KFbbR9bN"},
+        {"id":"danau","name":"Slot 1","placeIds":[],"true":true,"source":"https://pastebin.com/raw/KFbbR9bN"},
         {"id":"map_02","name":"Slot 2","placeIds":[],"enabled":false,"source":""},
         {"id":"map_03","name":"Slot 3","placeIds":[],"enabled":false,"source":""},
         {"id":"map_04","name":"Slot 4","placeIds":[],"enabled":false,"source":""},
