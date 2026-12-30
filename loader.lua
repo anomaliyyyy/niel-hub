@@ -1,13 +1,13 @@
 
 --========================================
 -- NIEL HUB
--- Version: 3.2.0
--- Search & Catalog Core
+-- Version: 3.3.0
+-- DATA MANAGER
 --========================================
 
 local NIEL = {
     Name = "NIEL",
-    Version = "3.2.0",
+    Version = "3.3.0",
     DatabaseURL = "https://raw.githubusercontent.com/anomaliyyyy/niel-hub/refs/heads/main/scripts.json"
 }
 
@@ -23,7 +23,7 @@ local function GetDatabase()
     local database = HttpService:JSONDecode(response)
 
     assert(type(database) == "table", "Invalid database")
-    assert(type(database.categories) == "table", "Categories not found")
+    assert(type(database.categories) == "table", "Categories missing")
 
     return database
 end
@@ -31,30 +31,38 @@ end
 -- BUILD CATALOG
 local function BuildCatalog(database)
     local catalog = {}
+    local categoryStats = {}
 
     for _, category in ipairs(database.categories) do
-        if type(category.scripts) == "table" then
-            for _, scriptData in ipairs(category.scripts) do
-                if scriptData.enabled == true then
-                    table.insert(catalog, {
-                        id = scriptData.id,
-                        name = scriptData.name,
-                        category = category.name,
-                        categoryId = category.id,
-                        version = scriptData.version or "1.0",
-                        placeIds = scriptData.placeIds or {},
-                        source = scriptData.source or ""
-                    })
-                end
+        local count = 0
+
+        for _, item in ipairs(category.scripts or {}) do
+            if item.enabled == true then
+                count += 1
+
+                table.insert(catalog, {
+                    id = item.id,
+                    name = item.name,
+                    category = category.name,
+                    categoryId = category.id,
+                    version = item.version or "1.0",
+                    placeIds = item.placeIds or {},
+                    source = item.source or ""
+                })
             end
         end
+
+        categoryStats[category.id] = {
+            name = category.name,
+            active = count
+        }
     end
 
-    return catalog
+    return catalog, categoryStats
 end
 
--- SEARCH BY NAME
-local function SearchCatalog(catalog, keyword)
+-- SEARCH
+local function Search(catalog, keyword)
     local results = {}
     keyword = string.lower(tostring(keyword or ""))
 
@@ -67,8 +75,8 @@ local function SearchCatalog(catalog, keyword)
     return results
 end
 
--- FILTER BY CATEGORY
-local function FilterCategory(catalog, categoryId)
+-- CATEGORY FILTER
+local function Filter(catalog, categoryId)
     local results = {}
 
     for _, item in ipairs(catalog) do
@@ -80,52 +88,95 @@ local function FilterCategory(catalog, categoryId)
     return results
 end
 
--- DISPLAY CATALOG
-local function DisplayCatalog(catalog)
-    print("")
-    print("========== NIEL CATALOG ==========")
+-- FIND BY ID
+local function FindById(catalog, scriptId)
+    for _, item in ipairs(catalog) do
+        if item.id == scriptId then
+            return item
+        end
+    end
 
-    for index, item in ipairs(catalog) do
-        print("")
-        print("[" .. index .. "] " .. item.name)
-        print("ID       : " .. item.id)
-        print("CATEGORY : " .. item.category)
-        print("VERSION  : " .. item.version)
+    return nil
+end
+
+-- STATISTICS
+local function GetStats(catalog, categoryStats)
+    local total = #catalog
+    local categories = 0
+
+    for _ in pairs(categoryStats) do
+        categories += 1
+    end
+
+    return {
+        totalScripts = total,
+        totalCategories = categories,
+        categories = categoryStats
+    }
+end
+
+-- DISPLAY
+local function Display(catalog, stats)
+    print("")
+    print("================================")
+    print("          NIEL HUB")
+    print("================================")
+
+    Log("Version: " .. NIEL.Version)
+    Log("Active scripts: " .. stats.totalScripts)
+    Log("Categories: " .. stats.totalCategories)
+
+    print("")
+    print("-------- CATEGORY STATS --------")
+
+    for id, data in pairs(stats.categories) do
+        print(data.name .. " [" .. id .. "]: " .. data.active)
     end
 
     print("")
-    Log("Total active scripts: " .. #catalog)
-    print("==================================")
+    print("---------- SCRIPT LIST ---------")
+
+    for index, item in ipairs(catalog) do
+        print(index .. ". " .. item.name)
+        print("   ID: " .. item.id)
+        print("   Folder: " .. item.category)
+    end
+
+    print("================================")
 end
 
 -- START
 local success, result = pcall(function()
-    Log("Starting " .. NIEL.Name .. " " .. NIEL.Version)
+    Log("Starting Data Manager...")
 
     local database = GetDatabase()
-    local catalog = BuildCatalog(database)
+    local catalog, categoryStats = BuildCatalog(database)
+    local stats = GetStats(catalog, categoryStats)
 
-    DisplayCatalog(catalog)
-
-    -- TEST SEARCH
-    local searchResults = SearchCatalog(catalog, "farm")
-    Log("Search test 'farm': " .. #searchResults .. " result(s)")
+    Display(catalog, stats)
 
     return {
         database = database,
         catalog = catalog,
+        stats = stats,
+
         Search = function(keyword)
-            return SearchCatalog(catalog, keyword)
+            return Search(catalog, keyword)
         end,
+
         Filter = function(categoryId)
-            return FilterCategory(catalog, categoryId)
+            return Filter(catalog, categoryId)
+        end,
+
+        FindById = function(scriptId)
+            return FindById(catalog, scriptId)
         end
     }
 end)
 
 if success then
     _G.NIEL = result
-    Log("Catalog ready!")
+    Log("Data Manager READY!")
 else
     warn("[NIEL ERROR] " .. tostring(result))
 end
