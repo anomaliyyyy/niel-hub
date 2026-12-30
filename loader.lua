@@ -1,9 +1,11 @@
 --==================================================
 -- NIEL HUB | NORTHWINDUI EDITION
--- Version 3.2 (Catalog + Execute)
+-- Version 3.3 (Catalog + Execute + Loading UI)
 --==================================================
 
 local HttpService = game:GetService("HttpService")
+local CoreGui = game:GetService("CoreGui")
+local TweenService = game:GetService("TweenService")
 
 local REPO = "https://raw.githubusercontent.com/solmar26po/NorthwindUI/main/"
 local DATABASE_URL = "https://raw.githubusercontent.com/anomaliyyyy/niel-hub/main/scripts.json"
@@ -74,6 +76,104 @@ local function LoadDatabase()
     end
 
     return result
+end
+
+--==================================================
+-- LOADING UI
+--==================================================
+
+local function createLoadingUI()
+    local old = CoreGui:FindFirstChild("NIEL_LoadingUI")
+    if old then old:Destroy() end
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "NIEL_LoadingUI"
+    gui.ResetOnSpawn = false
+    gui.DisplayOrder = 2147483647
+    gui.Parent = CoreGui
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.fromOffset(280, 96)
+    frame.Position = UDim2.new(0.5, -140, 0.5, -48)
+    frame.BackgroundColor3 = Color3.fromRGB(15, 18, 24)
+    frame.BorderSizePixel = 0
+    frame.Parent = gui
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 12)
+    corner.Parent = frame
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Color3.fromRGB(124, 138, 255)
+    stroke.Thickness = 1.5
+    stroke.Parent = frame
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -20, 0, 24)
+    title.Position = UDim2.new(0, 10, 0, 12)
+    title.BackgroundTransparency = 1
+    title.Text = "NIEL EXECUTING..."
+    title.TextColor3 = Color3.fromRGB(248, 249, 255)
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 13
+    title.Parent = frame
+
+    local status = Instance.new("TextLabel")
+    status.Size = UDim2.new(1, -20, 0, 18)
+    status.Position = UDim2.new(0, 10, 0, 38)
+    status.BackgroundTransparency = 1
+    status.Text = "Menyiapkan..."
+    status.TextColor3 = Color3.fromRGB(160, 174, 192)
+    status.Font = Enum.Font.Gotham
+    status.TextSize = 11
+    status.Parent = frame
+
+    local barBg = Instance.new("Frame")
+    barBg.Size = UDim2.new(1, -20, 0, 6)
+    barBg.Position = UDim2.new(0, 10, 1, -14)
+    barBg.BackgroundColor3 = Color3.fromRGB(30, 35, 45)
+    barBg.BorderSizePixel = 0
+    barBg.Parent = frame
+
+    local barCorner = Instance.new("UICorner")
+    barCorner.CornerRadius = UDim.new(1, 0)
+    barCorner.Parent = barBg
+
+    local barFill = Instance.new("Frame")
+    barFill.Size = UDim2.new(0, 0, 1, 0)
+    barFill.BackgroundColor3 = Color3.fromRGB(124, 138, 255)
+    barFill.BorderSizePixel = 0
+    barFill.Parent = barBg
+
+    local fillCorner = Instance.new("UICorner")
+    fillCorner.CornerRadius = UDim.new(1, 0)
+    fillCorner.Parent = barFill
+
+    local function setProgress(pct, text)
+        status.Text = text or status.Text
+        TweenService:Create(barFill, TweenInfo.new(0.2), {
+            Size = UDim2.new(math.clamp(pct, 0, 1), 0, 1, 0)
+        }):Play()
+    end
+
+    local function setTitle(text)
+        title.Text = text
+    end
+
+    local function setColor(color)
+        stroke.Color = color
+    end
+
+    local function destroy()
+        pcall(function() gui:Destroy() end)
+    end
+
+    return {
+        setProgress = setProgress,
+        setTitle = setTitle,
+        setColor = setColor,
+        destroy = destroy
+    }
 end
 
 --==================================================
@@ -160,8 +260,8 @@ Welcome:AddButton("NIEL HUB", function()
     print("[NIEL] Welcome")
 end)
 
-Welcome:AddButton("Version 3.2", function()
-    print("[NIEL] Catalog + Execute")
+Welcome:AddButton("Version 3.3", function()
+    print("[NIEL] Catalog + Execute + Loading UI")
 end)
 
 local Overview = Dashboard:AddSection({
@@ -298,13 +398,13 @@ if database then
                 enabledSlots = enabledSlots + 1
             end
 
-            local status = enabled and "ENABLED" or "DISABLED"
             local slotName = tostring(
                 scriptInfo.name or scriptInfo.id or "Unnamed Slot"
             )
 
+            -- Nama tombol tanpa status ENABLED/DISABLED
             section:AddButton(
-                slotName .. " [" .. status .. "]",
+                slotName,
                 function()
 
                     print("========== NIEL ==========")
@@ -341,23 +441,44 @@ if database then
                         end
                     end
 
-                    local ok, err = pcall(function()
-                        local src = game:HttpGet(scriptInfo.source)
-                        if type(src) ~= "string" or #src < 10 then
-                            error("source kosong")
-                        end
-                        local fn = loadstring(src)
-                        if not fn then
-                            error("compile gagal")
-                        end
-                        fn()
-                    end)
+                    -- Mulai loading UI
+                    local loading = createLoadingUI()
+                    loading.setProgress(0.15, "Mengambil source...")
+                    loading.setTitle("NIEL EXECUTING...")
 
-                    if ok then
-                        print("[NIEL] Executed:", slotName)
-                    else
-                        warn("[NIEL] Error:", tostring(err))
-                    end
+                    task.spawn(function()
+                        local ok, err = pcall(function()
+                            local src = game:HttpGet(scriptInfo.source)
+                            if type(src) ~= "string" or #src < 10 then
+                                error("source kosong")
+                            end
+
+                            loading.setProgress(0.45, "Mengompilasi...")
+                            local fn = loadstring(src)
+                            if not fn then
+                                error("compile gagal")
+                            end
+
+                            loading.setProgress(0.70, "Menjalankan...")
+                            fn()
+
+                            loading.setProgress(1, "Selesai")
+                        end)
+
+                        if ok then
+                            loading.setColor(Color3.fromRGB(98, 178, 118))
+                            loading.setTitle("NIEL EXECUTED")
+                            print("[NIEL] Executed:", slotName)
+                        else
+                            loading.setColor(Color3.fromRGB(230, 57, 70))
+                            loading.setTitle("NIEL ERROR")
+                            loading.setProgress(1, "Gagal: " .. tostring(err))
+                            warn("[NIEL] Error:", tostring(err))
+                        end
+
+                        task.wait(1.5)
+                        loading.destroy()
+                    end)
                 end
             )
         end
