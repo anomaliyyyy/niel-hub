@@ -1,10 +1,11 @@
 --==================================================
--- NIEL HUB | NORTHWINDUI EDITION (No Catalog)
--- Version 3.2
+-- NIEL HUB | NORTHWINDUI EDITION
+-- Version 3.2 (Catalog + Execute)
 --==================================================
 
 local HttpService = game:GetService("HttpService")
 local REPO = "https://raw.githubusercontent.com/solmar26po/NorthwindUI/main/"
+local DATABASE_URL = "https://raw.githubusercontent.com/anomaliyyyy/niel-hub/main/scripts.json"
 local CONFIG_FOLDER = "NIEL"
 local CONFIG_FILE = CONFIG_FOLDER .. "/gui_config.json"
 local DEFAULT_SCALE = 0.70
@@ -37,6 +38,26 @@ local function SaveScale(value)
     else
         warn("[NIEL] Save Config gagal:", err)
     end
+end
+
+--==================================================
+-- DATABASE
+--==================================================
+
+local function LoadDatabase()
+    local ok, result = pcall(function()
+        local response = game:HttpGet(DATABASE_URL)
+        return HttpService:JSONDecode(response)
+    end)
+    if not ok then
+        warn("[NIEL] Database gagal dimuat:", result)
+        return nil
+    end
+    if type(result) ~= "table" or type(result.categories) ~= "table" then
+        warn("[NIEL] Format database tidak valid")
+        return nil
+    end
+    return result
 end
 
 --==================================================
@@ -73,6 +94,10 @@ local Window = Library:CreateWindow({
     LogoStyle = "Monogram", LogoText = "N", LogoSize = 38
 })
 
+--==================================================
+-- APPLY CONFIG
+--==================================================
+
 local currentScale = LoadScale()
 Window.Scale.Scale = currentScale
 
@@ -97,106 +122,14 @@ Welcome:AddButton("NIEL HUB", function()
 end)
 
 Welcome:AddButton("Version 3.2", function()
-    print("[NIEL] No Catalog Edition")
+    print("[NIEL] Catalog + Execute")
 end)
 
---==================================================
--- EXECUTE SECTION
---==================================================
-
-local ExecTab = Window:AddTab({
-    Name = "Execute",
-    Description = "Run scripts directly",
-    Icon = "play"
-})
-
-local ExecSection = ExecTab:AddSection({
-    Name = "Script Runner",
-    Description = "Eksekusi script via loadstring",
-    Side = "Left"
-})
-
-local URLBox = ExecSection:AddTextbox("ScriptURL", {
-    Text = "Script URL",
-    Default = "",
-    Placeholder = "https://raw.githubusercontent.com/.../script.lua",
-    Callback = function(value)
-        _G.NIEL_LAST_URL = value
-    end
-})
-
-ExecSection:AddButton("Execute from URL", function()
-    local url = _G.NIEL_LAST_URL
-    if not url or url == "" then
-        warn("[NIEL] URL kosong")
-        return
-    end
-    local ok, err = pcall(function()
-        local src = game:HttpGet(url)
-        local fn = loadstring(src)
-        if fn then
-            fn()
-            print("[NIEL] Executed:", url)
-        else
-            warn("[NIEL] Failed to compile:", url)
-        end
-    end)
-    if not ok then
-        warn("[NIEL] Error:", err)
-    end
-end)
-
-ExecSection:AddButton("Execute Clipboard", function()
-    local getclip = getclipboard or toclipboard
-    if type(getclip) ~= "function" then
-        warn("[NIEL] Clipboard tidak tersedia")
-        return
-    end
-    local ok, src = pcall(getclip)
-    if not ok or type(src) ~= "string" or src == "" then
-        warn("[NIEL] Clipboard kosong")
-        return
-    end
-    local fn = loadstring(src)
-    if fn then
-        fn()
-        print("[NIEL] Executed from clipboard")
-    else
-        warn("[NIEL] Clipboard tidak valid")
-    end
-end)
-
---==================================================
--- QUICK BUTTONS (ISI URL SENDIRI)
---==================================================
-
-local Quick = ExecTab:AddSection({
-    Name = "Quick Scripts",
-    Description = "Script favorit kamu",
+local Overview = Dashboard:AddSection({
+    Name = "Database",
+    Description = "Live catalog information",
     Side = "Right"
 })
-
-local quickScripts = {
-    {Name = "Script 1", URL = "https://raw.githubusercontent.com/..."},
-    {Name = "Script 2", URL = "https://raw.githubusercontent.com/..."},
-    {Name = "Script 3", URL = "https://raw.githubusercontent.com/..."},
-}
-
-for _, item in ipairs(quickScripts) do
-    Quick:AddButton(item.Name, function()
-        local ok, err = pcall(function()
-            local src = game:HttpGet(item.URL)
-            local fn = loadstring(src)
-            if fn then
-                fn()
-                print("[NIEL] Executed:", item.Name)
-            end
-        end)
-        if not ok then
-            warn("[NIEL] Error:", err)
-        end
-    end)
-end
 
 --==================================================
 -- NIEL SETTINGS
@@ -289,12 +222,124 @@ Screen:AddDropdown("ScreenPreset", {
 })
 
 --==================================================
+-- DATABASE CATEGORIES
+--==================================================
+
+local database = LoadDatabase()
+
+local totalSlots = 0
+local enabledSlots = 0
+
+if database then
+    for _, category in ipairs(database.categories) do
+        local tab = Window:AddTab({
+            Name = category.name,
+            Description = "NIEL Script Catalog",
+            Icon = "folder"
+        })
+
+        local section = tab:AddSection({
+            Name = category.name .. " Catalog",
+            Description = "NIEL Database",
+            Side = "Left"
+        })
+
+        local scripts = category.scripts or {}
+
+        for _, scriptInfo in ipairs(scripts) do
+            totalSlots = totalSlots + 1
+            local enabled = scriptInfo.enabled == true
+            if enabled then enabledSlots = enabledSlots + 1 end
+
+            local status = enabled and "ENABLED" or "DISABLED"
+            local slotName = tostring(scriptInfo.name or scriptInfo.id or "Unnamed Slot")
+
+            section:AddButton(
+                slotName .. " [" .. status .. "]",
+                function()
+                    print("========== NIEL ==========")
+                    print("Category:", category.name)
+                    print("ID:", scriptInfo.id)
+                    print("Name:", slotName)
+                    print("Enabled:", enabled)
+                    print("==========================")
+
+                    if not enabled then
+                        warn("[NIEL] Slot belum diaktifkan")
+                        return
+                    end
+
+                    if type(scriptInfo.source) ~= "string" or scriptInfo.source == "" then
+                        warn("[NIEL] Source masih kosong")
+                        return
+                    end
+
+                    -- Cek placeIds
+                    if type(scriptInfo.placeIds) == "table" and #scriptInfo.placeIds > 0 then
+                        local allowed = false
+                        for _, pid in ipairs(scriptInfo.placeIds) do
+                            if game.PlaceId == pid then
+                                allowed = true
+                                break
+                            end
+                        end
+                        if not allowed then
+                            warn("[NIEL] Script tidak untuk game ini")
+                            return
+                        end
+                    end
+
+                    -- EKSEKUSI SCRIPT
+                    local ok, err = pcall(function()
+                        local src = game:HttpGet(scriptInfo.source)
+                        if type(src) ~= "string" or #src < 10 then
+                            error("source kosong")
+                        end
+                        local fn = loadstring(src)
+                        if not fn then
+                            error("compile gagal")
+                        end
+                        fn()
+                    end)
+
+                    if ok then
+                        print("[NIEL] Executed:", slotName)
+                    else
+                        warn("[NIEL] Error:", tostring(err))
+                    end
+                end
+            )
+        end
+    end
+
+    Overview:AddButton("Total Slots: " .. totalSlots, function()
+        print("[NIEL] Total slots:", totalSlots)
+    end)
+
+    Overview:AddButton("Enabled: " .. enabledSlots, function()
+        print("[NIEL] Enabled:", enabledSlots)
+    end)
+
+    Overview:AddButton("Database Version: " .. tostring(database.version), function()
+        print("[NIEL] Database:", database.version)
+    end)
+else
+    Overview:AddButton("Database Offline", function()
+        warn("[NIEL] Check database URL or connection")
+    end)
+end
+
+--==================================================
 -- FINISH
 --==================================================
 
 print("================================")
-print(" NIEL HUB NORTHWINDUI - NO CATALOG")
+print(" NIEL HUB NORTHWINDUI - CATALOG + EXECUTE")
 print("================================")
+print("Database:", database and "Connected" or "Offline")
+print("Categories:", database and #database.categories or 0)
+print("Total Slots:", totalSlots)
+print("Enabled Slots:", enabledSlots)
+print("GUI Scale:", currentScale)
 print("Toggle: RightShift")
-print("Tab Execute: loadstring dari URL / clipboard")
 print("================================")
