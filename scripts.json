@@ -1,15 +1,39 @@
 
 {
   "name": "NIEL",
-  "version": "1.0.0",
-  "scripts": [
+  "version": "2.0.0",
+  "categories": [
     {
-      "id": "auto_gold_farm",
-      "name": "danau",
-      "version": "1.0.0",
-      "placeIds": [],
-      "enabled": true,
-      "source": "https://pastebin.com/raw/KFbbR9bN"
+      "id": "map",
+      "name": "MAP",
+      "scripts": [
+        {
+          "id": "auto_gold_farm",
+          "name": "Auto Gold Farm",
+          "version": "1.0.0",
+          "placeIds": [],
+          "enabled": true,
+          "source": "https://pastebin.com/raw/KFbbR9bN"
+        },
+        {
+          "id": "map_food",
+          "name": "Map Food",
+          "version": "1.0.0",
+          "placeIds": [],
+          "enabled": false,
+          "source": ""
+        }
+      ]
+    },
+    {
+      "id": "main",
+      "name": "MAIN",
+      "scripts": []
+    },
+    {
+      "id": "game",
+      "name": "GAME",
+      "scripts": []
     }
   ]
 }
