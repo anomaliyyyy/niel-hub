@@ -1,100 +1,131 @@
 
 --========================================
 -- NIEL LOADER CORE
--- Version: 1.3.0
--- Online Database Reader
+-- Version: 2.0.0
+-- Folder Database System
 --========================================
 
 local NIEL = {
     Name = "NIEL",
-    Version = "1.3.0",
-
-    DatabaseURL =
-        "https://raw.githubusercontent.com/anomaliyyyy/niel-hub/refs/heads/main/scripts.json"
+    Version = "2.0.0",
+    DatabaseURL = "https://raw.githubusercontent.com/anomaliyyyy/niel-hub/refs/heads/main/scripts.json"
 }
 
 local HttpService = game:GetService("HttpService")
 
+-- PRINT
+local function Log(message)
+    print("[NIEL] " .. tostring(message))
+end
+
 -- DOWNLOAD DATABASE
 local function GetDatabase()
-    local success, result = pcall(function()
-        return HttpService:GetAsync(NIEL.DatabaseURL)
+    local success, response = pcall(function()
+        return game:HttpGet(NIEL.DatabaseURL)
     end)
 
     if not success then
-        error("Gagal mengambil database: " .. tostring(result))
+        error("Database connection failed: " .. tostring(response))
     end
 
-    -- DECODE JSON
-    local decodeSuccess, database = pcall(function()
-        return HttpService:JSONDecode(result)
+    if type(response) ~= "string" or response == "" then
+        error("Empty database response")
+    end
+
+    local decoded, database = pcall(function()
+        return HttpService:JSONDecode(response)
     end)
 
-    if not decodeSuccess or type(database) ~= "table" then
-        error("Format database JSON tidak valid")
+    if not decoded or type(database) ~= "table" then
+        error("Invalid JSON database")
     end
 
     return database
 end
 
--- DETECT GAME
-local function DetectGame()
-    return {
-        placeId = game.PlaceId,
-        universeId = game.GameId,
-        gameName = game.Name
-    }
-end
-
--- FIND SCRIPT
-local function FindScript(database, placeId)
-    if type(database.scripts) ~= "table" then
-        return nil
+-- VALIDATE DATABASE
+local function ValidateDatabase(database)
+    if type(database.categories) ~= "table" then
+        error("Missing categories")
     end
 
-    for _, item in ipairs(database.scripts) do
-        if item.enabled == true then
-            for _, id in ipairs(item.placeIds or {}) do
-                if tonumber(id) == tonumber(placeId) then
-                    return item
-                end
+    for _, category in ipairs(database.categories) do
+        if type(category.name) ~= "string" then
+            error("Invalid category name")
+        end
+
+        if type(category.scripts) ~= "table" then
+            error("Invalid scripts folder: " .. category.name)
+        end
+
+        for _, item in ipairs(category.scripts) do
+            if type(item.id) ~= "string"
+                or type(item.name) ~= "string"
+                or type(item.enabled) ~= "boolean" then
+                error("Invalid script entry in " .. category.name)
             end
         end
     end
 
-    return nil
+    return true
+end
+
+-- PRINT FOLDER DATABASE
+local function DisplayDatabase(database)
+    print("")
+    print("================================")
+    print("          NIEL HUB")
+    print("================================")
+
+    Log("Version  : " .. NIEL.Version)
+    Log("Database : CONNECTED")
+    Log("DB Name  : " .. tostring(database.name))
+    Log("DB Ver   : " .. tostring(database.version))
+    Log("Game     : " .. tostring(game.Name))
+    Log("Place ID : " .. tostring(game.PlaceId))
+
+    print("--------------------------------")
+
+    for _, category in ipairs(database.categories) do
+        print("")
+        print("[FOLDER] " .. category.name)
+
+        if #category.scripts == 0 then
+            print("  (Empty folder)")
+        else
+            for index, item in ipairs(category.scripts) do
+                local status = item.enabled and "ON" or "OFF"
+
+                print(
+                    "  [" .. index .. "] " ..
+                    item.name ..
+                    " | " .. status
+                )
+
+                print("      ID: " .. item.id)
+            end
+        end
+    end
+
+    print("")
+    print("================================")
+    Log("Database loaded successfully.")
+    Log("Folder browser core ready.")
 end
 
 -- MAIN
 local function Start()
-    print("================================")
-    print("          NIEL LOADER")
-    print("================================")
-
-    local info = DetectGame()
-
-    print("Version  : " .. NIEL.Version)
-    print("Game     : " .. info.gameName)
-    print("Place ID : " .. info.placeId)
+    Log("Starting NIEL " .. NIEL.Version)
 
     local database = GetDatabase()
 
-    print("Database : CONNECTED")
-    print("DB Name  : " .. tostring(database.name))
-    print("DB Ver   : " .. tostring(database.version))
+    Log("Checking database...")
 
-    local match = FindScript(database, info.placeId)
+    ValidateDatabase(database)
 
-    if match then
-        print("Status   : SUPPORTED")
-        print("Script   : " .. tostring(match.name))
-        print("Version  : " .. tostring(match.version))
-    else
-        print("Status   : UNSUPPORTED")
-        print("No matching script found.")
-    end
+    Log("Database validation passed.")
 
-    print("================================")
+    DisplayDatabase(database)
 end
 
 local success, err = pcall(Start)
