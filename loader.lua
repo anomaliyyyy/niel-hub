@@ -1,6 +1,6 @@
 --==================================================
 -- NIEL HUB | NORTHWINDUI EDITION
--- Version 3.3 (Catalog + Execute + Loading UI)
+-- Version 3.4 (Update 2-6: Auto Destroy + Loading UI)
 --==================================================
 
 local HttpService = game:GetService("HttpService")
@@ -15,26 +15,40 @@ local CONFIG_FILE = CONFIG_FOLDER .. "/gui_config.json"
 local DEFAULT_SCALE = 0.70
 
 --==================================================
--- CONFIG
+-- CONFIG STATE
 --==================================================
 
-local function LoadScale()
+local autoDestroyEnabled = false
+
+--==================================================
+-- CONFIG IO
+--==================================================
+
+local function LoadConfig()
     local ok, result = pcall(function()
         if isfile and isfile(CONFIG_FILE) then
             local data = HttpService:JSONDecode(readfile(CONFIG_FILE))
-            return math.clamp(
-                tonumber(data.Scale) or DEFAULT_SCALE,
-                0.55,
-                1.10
-            )
+            return {
+                Scale = math.clamp(tonumber(data.Scale) or DEFAULT_SCALE, 0.55, 1.10),
+                AutoDestroy = data.AutoDestroy == true
+            }
         end
-        return DEFAULT_SCALE
+        return {
+            Scale = DEFAULT_SCALE,
+            AutoDestroy = false
+        }
     end)
 
-    return ok and result or DEFAULT_SCALE
+    if ok and type(result) == "table" then
+        return result
+    end
+    return {
+        Scale = DEFAULT_SCALE,
+        AutoDestroy = false
+    }
 end
 
-local function SaveScale(value)
+local function SaveConfig(scale, autoDestroy)
     local ok, err = pcall(function()
         assert(writefile, "writefile tidak tersedia")
 
@@ -43,7 +57,8 @@ local function SaveScale(value)
         end
 
         writefile(CONFIG_FILE, HttpService:JSONEncode({
-            Scale = value
+            Scale = scale,
+            AutoDestroy = autoDestroy == true
         }))
     end)
 
@@ -82,9 +97,24 @@ end
 -- LOADING UI
 --==================================================
 
-local function createLoadingUI()
+local currentLoadingUI = nil
+
+local function CleanupLoadingUI()
+    if currentLoadingUI then
+        pcall(function()
+            currentLoadingUI:Destroy()
+        end)
+        currentLoadingUI = nil
+    end
+end
+
+local function CreateLoadingUI(titleText)
+    CleanupLoadingUI()
+
     local old = CoreGui:FindFirstChild("NIEL_LoadingUI")
-    if old then old:Destroy() end
+    if old then
+        pcall(function() old:Destroy() end)
+    end
 
     local gui = Instance.new("ScreenGui")
     gui.Name = "NIEL_LoadingUI"
@@ -93,9 +123,10 @@ local function createLoadingUI()
     gui.Parent = CoreGui
 
     local frame = Instance.new("Frame")
-    frame.Size = UDim2.fromOffset(280, 96)
-    frame.Position = UDim2.new(0.5, -140, 0.5, -48)
+    frame.Size = UDim2.fromOffset(300, 104)
+    frame.Position = UDim2.new(0.5, -150, 0.5, -52)
     frame.BackgroundColor3 = Color3.fromRGB(15, 18, 24)
+    frame.BackgroundTransparency = 1
     frame.BorderSizePixel = 0
     frame.Parent = gui
 
@@ -106,13 +137,14 @@ local function createLoadingUI()
     local stroke = Instance.new("UIStroke")
     stroke.Color = Color3.fromRGB(124, 138, 255)
     stroke.Thickness = 1.5
+    stroke.Transparency = 1
     stroke.Parent = frame
 
     local title = Instance.new("TextLabel")
     title.Size = UDim2.new(1, -20, 0, 24)
     title.Position = UDim2.new(0, 10, 0, 12)
     title.BackgroundTransparency = 1
-    title.Text = "NIEL EXECUTING..."
+    title.Text = titleText or "NIEL EXECUTING..."
     title.TextColor3 = Color3.fromRGB(248, 249, 255)
     title.Font = Enum.Font.GothamBold
     title.TextSize = 13
@@ -149,10 +181,21 @@ local function createLoadingUI()
     fillCorner.CornerRadius = UDim.new(1, 0)
     fillCorner.Parent = barFill
 
+    currentLoadingUI = gui
+
+    -- Animasi masuk
+    TweenService:Create(frame, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        BackgroundTransparency = 0
+    }):Play()
+    TweenService:Create(stroke, TweenInfo.new(0.25), {
+        Transparency = 0
+    }):Play()
+
     local function setProgress(pct, text)
-        status.Text = text or status.Text
+        if text then status.Text = text end
+        pct = math.clamp(pct, 0, 1)
         TweenService:Create(barFill, TweenInfo.new(0.2), {
-            Size = UDim2.new(math.clamp(pct, 0, 1), 0, 1, 0)
+            Size = UDim2.new(pct, 0, 1, 0)
         }):Play()
     end
 
@@ -162,10 +205,21 @@ local function createLoadingUI()
 
     local function setColor(color)
         stroke.Color = color
+        barFill.BackgroundColor3 = color
     end
 
     local function destroy()
-        pcall(function() gui:Destroy() end)
+        if not currentLoadingUI then return end
+        currentLoadingUI = nil
+        TweenService:Create(frame, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+            BackgroundTransparency = 1
+        }):Play()
+        TweenService:Create(stroke, TweenInfo.new(0.25), {
+            Transparency = 1
+        }):Play()
+        task.delay(0.3, function()
+            pcall(function() gui:Destroy() end)
+        end)
     end
 
     return {
@@ -237,7 +291,10 @@ local Window = Library:CreateWindow({
 -- APPLY CONFIG
 --==================================================
 
-local currentScale = LoadScale()
+local loadedConfig = LoadConfig()
+local currentScale = loadedConfig.Scale
+autoDestroyEnabled = loadedConfig.AutoDestroy
+
 Window.Scale.Scale = currentScale
 
 --==================================================
@@ -260,8 +317,8 @@ Welcome:AddButton("NIEL HUB", function()
     print("[NIEL] Welcome")
 end)
 
-Welcome:AddButton("Version 3.3", function()
-    print("[NIEL] Catalog + Execute + Loading UI")
+Welcome:AddButton("Version 3.4", function()
+    print("[NIEL] Update 2-6 Patch")
 end)
 
 local Overview = Dashboard:AddSection({
@@ -300,13 +357,29 @@ ScaleSection:AddSlider("NIELScale", {
 })
 
 ScaleSection:AddButton("Save Config", function()
-    SaveScale(currentScale)
+    SaveConfig(currentScale, autoDestroyEnabled)
 end)
 
 ScaleSection:AddButton("Reset Scale", function()
     currentScale = DEFAULT_SCALE
     Window.Scale.Scale = DEFAULT_SCALE
 end)
+
+local LifecycleSection = SettingsTab:AddSection({
+    Name = "Lifecycle",
+    Description = "GUI lifecycle behavior",
+    Side = "Right"
+})
+
+LifecycleSection:AddToggle("AutoDestroyToggle", {
+    Text = "Auto Destroy GUI",
+    Default = autoDestroyEnabled,
+
+    Callback = function(value)
+        autoDestroyEnabled = value == true
+        SaveConfig(currentScale, autoDestroyEnabled)
+    end
+})
 
 --==================================================
 -- EFFECTS
@@ -398,13 +471,13 @@ if database then
                 enabledSlots = enabledSlots + 1
             end
 
+            local status = enabled and "ENABLED" or "DISABLED"
             local slotName = tostring(
                 scriptInfo.name or scriptInfo.id or "Unnamed Slot"
             )
 
-            -- Nama tombol tanpa status ENABLED/DISABLED
             section:AddButton(
-                slotName,
+                slotName .. " [" .. status .. "]",
                 function()
 
                     print("========== NIEL ==========")
@@ -441,10 +514,8 @@ if database then
                         end
                     end
 
-                    -- Mulai loading UI
-                    local loading = createLoadingUI()
+                    local loading = CreateLoadingUI("NIEL EXECUTING...")
                     loading.setProgress(0.15, "Mengambil source...")
-                    loading.setTitle("NIEL EXECUTING...")
 
                     task.spawn(function()
                         local ok, err = pcall(function()
@@ -454,12 +525,14 @@ if database then
                             end
 
                             loading.setProgress(0.45, "Mengompilasi...")
+
                             local fn = loadstring(src)
                             if not fn then
                                 error("compile gagal")
                             end
 
                             loading.setProgress(0.70, "Menjalankan...")
+
                             fn()
 
                             loading.setProgress(1, "Selesai")
@@ -469,15 +542,24 @@ if database then
                             loading.setColor(Color3.fromRGB(98, 178, 118))
                             loading.setTitle("NIEL EXECUTED")
                             print("[NIEL] Executed:", slotName)
+
+                            task.wait(1.5)
+                            loading.destroy()
+
+                            if autoDestroyEnabled then
+                                pcall(function()
+                                    Window:Destroy()
+                                end)
+                            end
                         else
                             loading.setColor(Color3.fromRGB(230, 57, 70))
                             loading.setTitle("NIEL ERROR")
                             loading.setProgress(1, "Gagal: " .. tostring(err))
                             warn("[NIEL] Error:", tostring(err))
-                        end
 
-                        task.wait(1.5)
-                        loading.destroy()
+                            task.wait(2.5)
+                            loading.destroy()
+                        end
                     end)
                 end
             )
@@ -516,5 +598,6 @@ print("Categories:", database and #database.categories or 0)
 print("Total Slots:", totalSlots)
 print("Enabled Slots:", enabledSlots)
 print("GUI Scale:", currentScale)
+print("Auto Destroy:", autoDestroyEnabled and "ON" or "OFF")
 print("Toggle: RightShift")
 print("================================")
