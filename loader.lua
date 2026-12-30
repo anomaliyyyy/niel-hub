@@ -1,31 +1,43 @@
 
 --========================================
 -- NIEL LOADER CORE
--- Version: 1.1.0
+-- Version: 1.3.0
+-- Online Database Reader
 --========================================
 
 local NIEL = {
     Name = "NIEL",
-    Version = "1.1.0"
+    Version = "1.3.0",
+
+    DatabaseURL =
+        "https://raw.githubusercontent.com/anomaliyyyy/niel-hub/refs/heads/main/scripts.json"
 }
 
-local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
 
--- DATABASE GAME
--- Masukkan PlaceId game milik sendiri
--- atau game yang kamu punya izin untuk kelola.
+-- DOWNLOAD DATABASE
+local function GetDatabase()
+    local success, result = pcall(function()
+        return HttpService:GetAsync(NIEL.DatabaseURL)
+    end)
 
-local Database = {
-    {
-        name = "My First Game",
-        placeIds = {},
-        available = true,
-        version = "1.0.0"
-    }
-}
+    if not success then
+        error("Gagal mengambil database: " .. tostring(result))
+    end
 
--- DETEKSI GAME
+    -- DECODE JSON
+    local decodeSuccess, database = pcall(function()
+        return HttpService:JSONDecode(result)
+    end)
+
+    if not decodeSuccess or type(database) ~= "table" then
+        error("Format database JSON tidak valid")
+    end
+
+    return database
+end
+
+-- DETECT GAME
 local function DetectGame()
     return {
         placeId = game.PlaceId,
@@ -34,12 +46,16 @@ local function DetectGame()
     }
 end
 
--- CARI GAME DI DATABASE
-local function FindGame(info)
-    for _, item in ipairs(Database) do
-        if item.available then
-            for _, id in ipairs(item.placeIds) do
-                if tonumber(id) == info.placeId then
+-- FIND SCRIPT
+local function FindScript(database, placeId)
+    if type(database.scripts) ~= "table" then
+        return nil
+    end
+
+    for _, item in ipairs(database.scripts) do
+        if item.enabled == true then
+            for _, id in ipairs(item.placeIds or {}) do
+                if tonumber(id) == tonumber(placeId) then
                     return item
                 end
             end
@@ -49,26 +65,33 @@ local function FindGame(info)
     return nil
 end
 
--- JALANKAN LOADER
+-- MAIN
 local function Start()
-    local info = DetectGame()
-    local match = FindGame(info)
-
     print("================================")
     print("          NIEL LOADER")
     print("================================")
-    print("Version    : " .. NIEL.Version)
-    print("Game       : " .. info.gameName)
-    print("Place ID   : " .. info.placeId)
-    print("Universe ID: " .. info.universeId)
+
+    local info = DetectGame()
+
+    print("Version  : " .. NIEL.Version)
+    print("Game     : " .. info.gameName)
+    print("Place ID : " .. info.placeId)
+
+    local database = GetDatabase()
+
+    print("Database : CONNECTED")
+    print("DB Name  : " .. tostring(database.name))
+    print("DB Ver   : " .. tostring(database.version))
+
+    local match = FindScript(database, info.placeId)
 
     if match then
-        print("Status     : SUPPORTED")
-        print("Script     : " .. match.name)
-        print("Script Ver : " .. match.version)
+        print("Status   : SUPPORTED")
+        print("Script   : " .. tostring(match.name))
+        print("Version  : " .. tostring(match.version))
     else
-        print("Status     : UNSUPPORTED")
-        print("No matching game in database.")
+        print("Status   : UNSUPPORTED")
+        print("No matching script found.")
     end
 
     print("================================")
