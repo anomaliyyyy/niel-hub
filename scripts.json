@@ -9,7 +9,7 @@
       "scripts": [
         {"id":"danau","name":"auto farm danau","placeIds":[],"enabled":true,"source":"https://pastebin.com/raw/KFbbR9bN"},
         {"id":"katalog","name":"catalog troll","placeIds":[],"enabled":true,"source":"https://pastebin.com/raw/LsSfa76U"},
-        {"id":"refund","name":"refund","placeIds":[],"enabled":true,"source":"https://pastebin.com/raw/eXYawxKU"},
+        {"id":"map","name":"slot","placeIds":[],"enabled":true,"source":"https://pastebin.com/raw/eXYawxKU"},
         {"id":"map_04","name":"Slot 4","placeIds":[],"enabled":false,"source":""},
         {"id":"map_05","name":"Slot 5","placeIds":[],"enabled":false,"source":""},
         {"id":"map_06","name":"Slot 6","placeIds":[],"enabled":false,"source":""},
